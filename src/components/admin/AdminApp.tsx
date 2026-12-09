@@ -5,21 +5,25 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
-  Bot,
-  CalendarCheck,
-  Home,
-  LayoutGrid,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  LayoutDashboard,
   LogOut,
   Menu,
   Package,
-  Settings as SettingsIcon,
+  PanelsTopLeft,
+  Settings2,
+  Shapes,
+  ShoppingBag,
+  Sparkles,
   Store,
-  Tags,
-  Users,
+  UsersRound,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import Logo from "@/components/Logo";
-import { cx } from "@/lib/utils";
+import { Avatar, cx } from "./ui";
 import { RESERVATIONS_KEY, type Reservation } from "@/components/Cart";
 import { activity, repo, session as sessionStore } from "@/lib/admin/repo";
 import { can, ROLE_INFO, type Db, type Permission, type Session } from "@/lib/admin/types";
@@ -36,7 +40,7 @@ type AdminCtx = {
   allowed: (p: Permission) => boolean;
   reservations: Reservation[];
   setReservations: (r: Reservation[]) => void;
-  toast: (msg: string) => void;
+  toast: (msg: string, tone?: "success" | "error") => void;
   replaceDb: (db: Db) => void;
 };
 
@@ -47,17 +51,35 @@ export const useAdmin = () => {
   return c;
 };
 
-const NAV = [
-  { href: "/admin", label: "Overview", icon: LayoutGrid },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/ai", label: "AI catalogue assistant", icon: Bot, accent: true },
-  { href: "/admin/reservations", label: "Pickups", icon: CalendarCheck },
-  { href: "/admin/homepage", label: "Homepage", icon: Home },
-  { href: "/admin/categories", label: "Categories", icon: Tags },
-  { href: "/admin/stores", label: "Stores", icon: Store },
-  { href: "/admin/team", label: "Team & access", icon: Users },
-  { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
+type NavItem = { href: string; label: string; icon: LucideIcon; accent?: boolean };
+
+const NAV: { label?: string; items: NavItem[] }[] = [
+  {
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/products", label: "Products", icon: Package },
+      { href: "/admin/reservations", label: "Pickups", icon: ShoppingBag },
+      { href: "/admin/ai", label: "AI assistant", icon: Sparkles, accent: true },
+    ],
+  },
+  {
+    label: "Storefront",
+    items: [
+      { href: "/admin/homepage", label: "Homepage", icon: PanelsTopLeft },
+      { href: "/admin/categories", label: "Categories", icon: Shapes },
+      { href: "/admin/stores", label: "Stores", icon: Store },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
+      { href: "/admin/team", label: "Team & access", icon: UsersRound },
+      { href: "/admin/settings", label: "Settings", icon: Settings2 },
+    ],
+  },
 ];
+
+const isActive = (href: string, pathname: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href));
 
 export default function AdminApp({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -66,7 +88,7 @@ export default function AdminApp({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [reservations, setRes] = useState<Reservation[]>([]);
-  const [toastMsg, setToast] = useState<string | null>(null);
+  const [toastMsg, setToast] = useState<{ text: string; tone: "success" | "error" } | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const isLogin = pathname === "/admin/login";
 
@@ -91,9 +113,10 @@ export default function AdminApp({ children }: { children: React.ReactNode }) {
 
   useEffect(() => setNavOpen(false), [pathname]);
 
-  const toast = useCallback((m: string) => {
-    setToast(m);
-    setTimeout(() => setToast((t) => (t === m ? null : t)), 2600);
+  const toast = useCallback((text: string, tone: "success" | "error" = "success") => {
+    const t = { text, tone };
+    setToast(t);
+    setTimeout(() => setToast((cur) => (cur === t ? null : cur)), 2800);
   }, []);
 
   const value = useMemo<AdminCtx | null>(() => {
@@ -107,7 +130,7 @@ export default function AdminApp({ children }: { children: React.ReactNode }) {
           if (!cur) return cur;
           let next = fn(cur);
           if (log) next = { ...next, activity: [activity(me.name, log), ...next.activity].slice(0, 200) };
-          repo.save(next).catch(() => toast("Couldn't save. Browser storage may be full (large images)."));
+          repo.save(next).catch(() => toast("Couldn't save. Browser storage may be full (large images).", "error"));
           return next;
         });
       },
@@ -121,104 +144,166 @@ export default function AdminApp({ children }: { children: React.ReactNode }) {
     };
   }, [db, me, reservations, toast]);
 
-  if (isLogin) return <>{children}</>;
+  if (isLogin) return <div className="admin-ui">{children}</div>;
   if (!value) {
     return (
-      <div className="grid min-h-screen place-items-center bg-bone">
-        <Logo size={44} />
+      <div className="grid min-h-screen place-items-center bg-canvas">
+        <div className="flex flex-col items-center gap-4">
+          <Logo size={44} />
+          <span className="h-1 w-24 overflow-hidden rounded-full bg-line">
+            <span className="block h-full w-1/3 animate-[admin-load_1.1s_ease-in-out_infinite] rounded-full bg-forest-700" />
+          </span>
+        </div>
       </div>
     );
   }
 
   const newPickups = reservations.filter((r) => r.status === "new").length;
+  const current = NAV.flatMap((g) => g.items).find((i) => isActive(i.href, pathname));
+  const onSubpage = current && pathname !== current.href;
+  const signOut = () => {
+    sessionStore.set(null);
+    router.replace("/admin/login");
+  };
 
   return (
     <Ctx.Provider value={value}>
-      <div className="min-h-screen bg-bone lg:grid lg:grid-cols-[248px_1fr]">
+      <div className="admin-ui min-h-screen bg-canvas lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
         {/* Sidebar */}
         <aside
           className={cx(
-            "fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-forest-950 text-bone transition-transform duration-500 ease-[var(--ease-out-expo)] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
-            navOpen ? "translate-x-0" : "-translate-x-full"
+            "fixed inset-y-0 left-0 z-50 flex w-[min(256px,85vw)] flex-col border-r border-line bg-[#fbfaf8] transition-transform duration-500 ease-[var(--ease-out-expo)] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+            navOpen ? "translate-x-0 shadow-pop" : "-translate-x-full"
           )}
         >
-          <div className="flex items-center gap-3 px-5 pb-6 pt-6">
-            <Logo size={36} still />
-            <div className="leading-none">
-              <p className="text-[15px] font-semibold">The Bin Store</p>
-              <p className="mt-1 text-[11.5px] text-bone/45">Admin</p>
+          <div className="flex h-16 items-center gap-2.5 px-4">
+            <Logo size={32} still />
+            <div className="min-w-0 leading-none">
+              <p className="truncate text-[14.5px] font-semibold tracking-[-0.01em] text-ink">The Bin Store</p>
+              <p className="mt-1 text-[12px] text-stone-500">Admin console</p>
             </div>
-            <button onClick={() => setNavOpen(false)} className="ml-auto grid h-8 w-8 place-items-center rounded-full hover:bg-white/10 lg:hidden" aria-label="Close menu">
-              <X size={16} />
+            <button onClick={() => setNavOpen(false)} className="ml-auto grid h-8 w-8 place-items-center rounded-[8px] text-stone-500 hover:bg-stone-100 hover:text-ink lg:hidden" aria-label="Close menu">
+              <X size={17} />
             </button>
           </div>
-          <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
-            {NAV.map(({ href, label, icon: Icon, accent }) => {
-              const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={cx(
-                    "group flex h-10 items-center gap-3 rounded-[8px] px-3 text-[14px] transition",
-                    active ? "bg-bone text-forest-950" : "text-bone/70 hover:bg-white/[0.06] hover:text-bone"
-                  )}
-                >
-                  <Icon size={17} strokeWidth={1.8} className={cx(accent && !active && "text-saffron")} />
-                  <span className="flex-1">{label}</span>
-                  {href === "/admin/reservations" && newPickups > 0 && (
-                    <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-saffron px-1.5 text-[11px] font-bold text-forest-950">{newPickups}</span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="border-t border-white/10 p-4">
-            <Link href="/" target="_blank" className="mb-3 flex items-center justify-between rounded-[8px] px-2 py-1.5 text-[13px] text-bone/60 hover:text-bone">
-              View the shop <ArrowUpRight size={14} />
-            </Link>
-            <div className="flex items-center gap-3 rounded-[10px] bg-white/[0.05] p-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] bg-forest-700 text-[13px] font-semibold uppercase">
-                {me!.name.slice(0, 2)}
-              </span>
-              <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[13.5px] font-medium">{me!.name}</p>
-                <p className="truncate text-[11.5px] text-bone/50">{ROLE_INFO[me!.role].label}</p>
+
+          <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
+            {NAV.map((group, gi) => (
+              <div key={gi} className={cx(gi > 0 && "mt-6")}>
+                {group.label && <p className="mb-1.5 px-2.5 text-[11.5px] font-medium uppercase tracking-[0.06em] text-stone-400">{group.label}</p>}
+                <ul className="space-y-0.5">
+                  {group.items.map(({ href, label, icon: Icon, accent }) => {
+                    const active = isActive(href, pathname);
+                    return (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          aria-current={active ? "page" : undefined}
+                          className={cx(
+                            "group relative flex h-9 items-center gap-2.5 rounded-[9px] px-2.5 text-[13.5px] font-medium transition",
+                            active ? "bg-white text-ink shadow-[0_1px_2px_rgb(16_26_21/0.06),0_0_0_1px_rgb(16_26_21/0.05)]" : "text-stone-600 hover:bg-stone-100/80 hover:text-ink"
+                          )}
+                        >
+                          {active && <span className="absolute -left-3 top-2 h-5 w-[3px] rounded-r-full bg-forest-700" />}
+                          <Icon
+                            size={17}
+                            strokeWidth={active ? 2 : 1.8}
+                            className={cx("shrink-0 transition", active ? "text-forest-700" : accent ? "text-[#6d4fd6]" : "text-stone-400 group-hover:text-stone-600")}
+                          />
+                          <span className="flex-1 truncate">{label}</span>
+                          {href === "/admin/reservations" && newPickups > 0 && (
+                            <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-saffron px-1.5 text-[11px] font-semibold text-forest-950">{newPickups}</span>
+                          )}
+                          {accent && !active && <span className="rounded-full bg-[#efebfb] px-1.5 py-px text-[10.5px] font-semibold text-[#5b3fb8]">New</span>}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <button
-                onClick={() => {
-                  sessionStore.set(null);
-                  router.replace("/admin/login");
-                }}
-                className="grid h-8 w-8 place-items-center rounded-full text-bone/60 hover:bg-white/10 hover:text-bone"
-                aria-label="Sign out"
-                title="Sign out"
-              >
-                <LogOut size={15} />
+            ))}
+          </nav>
+
+          <div className="space-y-2 border-t border-line p-3">
+            <Link
+              href="/"
+              target="_blank"
+              className="group flex h-9 items-center gap-2.5 rounded-[9px] px-2.5 text-[13.5px] font-medium text-stone-600 transition hover:bg-stone-100/80 hover:text-ink"
+            >
+              <Store size={17} strokeWidth={1.8} className="text-stone-400 group-hover:text-stone-600" />
+              <span className="flex-1">View the shop</span>
+              <ArrowUpRight size={15} className="text-stone-400 transition group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-stone-600" />
+            </Link>
+            <div className="flex items-center gap-2.5 rounded-[11px] border border-line bg-white p-2.5 shadow-card">
+              <Avatar name={me!.name} size={34} />
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[13.5px] font-medium text-ink">{me!.name}</p>
+                <p className="truncate text-[12px] text-stone-500">{ROLE_INFO[me!.role].label}</p>
+              </div>
+              <button onClick={signOut} className="grid h-8 w-8 place-items-center rounded-[8px] text-stone-400 transition hover:bg-stone-100 hover:text-ink" aria-label="Sign out" title="Sign out">
+                <LogOut size={16} />
               </button>
             </div>
           </div>
         </aside>
-        {navOpen && <div className="fixed inset-0 z-40 bg-forest-950/40 lg:hidden" onClick={() => setNavOpen(false)} />}
+        {navOpen && <div className="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px] lg:hidden" onClick={() => setNavOpen(false)} />}
 
         <div className="min-w-0">
           {/* Top bar */}
-          <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-stone-200 bg-bone/90 px-4 backdrop-blur-xl sm:px-8">
-            <button onClick={() => setNavOpen(true)} className="grid h-9 w-9 place-items-center rounded-full hover:bg-stone-150 lg:hidden" aria-label="Open menu">
-              <Menu size={18} />
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-canvas/85 px-4 backdrop-blur-xl sm:gap-3 sm:px-8">
+            <button onClick={() => setNavOpen(true)} className="-ml-1 grid h-10 w-10 shrink-0 place-items-center rounded-[9px] text-stone-600 hover:bg-stone-100 lg:hidden" aria-label="Open menu">
+              <Menu size={19} />
             </button>
-            <p className="text-[12.5px] text-stone-500">
-              <span className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-saffron" />
-              Demo mode: changes save in this browser only.<span className="hidden sm:inline"> Connect your backend in <code className="text-[12px]">src/lib/admin/repo.ts</code>.</span>
-            </p>
-          </div>
-          <main className="mx-auto max-w-[1240px] px-4 pb-24 pt-8 sm:px-8">{children}</main>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
+              <Link href="/admin" className="hidden text-stone-500 hover:text-ink sm:inline">
+                Admin
+              </Link>
+              {current && (
+                <>
+                  <ChevronRight size={14} className="hidden shrink-0 text-stone-300 sm:block" />
+                  {onSubpage ? (
+                    <Link href={current.href} className="flex min-w-0 items-center gap-1.5 text-stone-500 hover:text-ink">
+                      <current.icon size={15} strokeWidth={1.9} className="shrink-0" />
+                      <span className="truncate">{current.label}</span>
+                    </Link>
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-1.5 font-medium text-ink">
+                      <current.icon size={15} strokeWidth={1.9} className="shrink-0 text-forest-700" />
+                      <span className="truncate">{current.label}</span>
+                    </span>
+                  )}
+                  {onSubpage && (
+                    <>
+                      <ChevronRight size={14} className="shrink-0 text-stone-300" />
+                      <span className="truncate font-medium text-ink">{pathname.endsWith("/new") ? "New" : "Edit"}</span>
+                    </>
+                  )}
+                </>
+              )}
+            </nav>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <span
+                className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border border-saffron/35 bg-[#fdf5e1] px-2.5 text-[12px] font-medium text-[#7d5200]"
+                title="Changes save in this browser only. Connect your backend in src/lib/admin/repo.ts."
+              >
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-saffron opacity-60" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-saffron" />
+                </span>
+                <span className="hidden min-[360px]:inline">Demo mode</span><span className="hidden md:inline"> · saved in this browser</span>
+              </span>
+            </div>
+          </header>
+          <main className="mx-auto max-w-[1200px] px-4 pb-24 pt-6 sm:px-8 sm:pt-8 min-[1800px]:max-w-[1440px]">{children}</main>
         </div>
       </div>
 
       {toastMsg && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex justify-center px-4">
-          <div className="rise rounded-[10px] bg-forest-950 px-4 py-3 text-[14px] text-bone shadow-[0_20px_50px_-20px_rgb(10_29_21/0.6)]">{toastMsg}</div>
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex justify-center px-4" role="status" aria-live="polite">
+          <div className="rise flex max-w-full items-center gap-2.5 rounded-[12px] bg-ink py-2.5 pl-3 pr-4 text-[13.5px] font-medium text-white shadow-pop">
+            {toastMsg.tone === "error" ? <CircleAlert size={17} className="text-[#f0a48f]" /> : <CircleCheck size={17} className="text-[#7fd1a0]" />}
+            {toastMsg.text}
+          </div>
         </div>
       )}
     </Ctx.Provider>

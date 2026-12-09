@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import AnimatedFavicon from "@/components/AnimatedFavicon";
 
 export const metadata: Metadata = {
   title: "The Bin Store | Jaipur's Branded Deals Destination",
@@ -14,7 +15,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen font-sans">{children}</body>
+      <body className="min-h-screen font-sans">
+        {children}
+        <AnimatedFavicon />
+      </body>
     </html>
   );
 }

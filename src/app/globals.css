@@ -30,6 +30,14 @@
   --color-saffron-soft: #f6e6bd;
   --color-brick: #b43d22;
 
+  /* Admin console surfaces: a quiet canvas, white cards and soft hairlines. */
+  --color-canvas: #f6f5f2;
+  --color-line: #e9e7e1;
+  --color-line-strong: #dcd9d1;
+  --shadow-card: 0 1px 2px rgb(16 26 21 / 0.04), 0 1px 1px rgb(16 26 21 / 0.02);
+  --shadow-raised: 0 1px 2px rgb(16 26 21 / 0.05), 0 4px 12px -2px rgb(16 26 21 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(16 26 21 / 0.22), 0 2px 6px rgb(16 26 21 / 0.06);
+
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Archivo Variable", "Instrument Sans Variable", ui-sans-serif, sans-serif;
 
@@ -88,9 +96,9 @@ body {
 }
 
 /*
-  Card hover: the product grows, tilts and breaks out of its cell.
-  Ancestors of .pop must NOT create a stacking context (no transform,
-  opacity, filter or z-index), so the blend still reaches neighbouring cells.
+  Card hover: the product grows, tilts and breaks out of its cell. The card
+  photo is a transparent cut-out, so raised above the neighbouring cells
+  (z-index) it covers the grid hairlines instead of letting them show through.
 */
 /* No `position` here: this unlayered rule would beat Tailwind's `absolute`
    on the card image, letting tall photos stretch the tile and push the
@@ -120,9 +128,97 @@ body {
   opacity: 0.55;
 }
 
+/*
+  Card hover, the deal: a saffron sticker slaps onto the corner of the photo
+  just after the product pops, its percentage counting up from 0; the MRP's
+  strike redraws in brick; and the bottom line rolls up to show the saving.
+  --pct is registered so it can be transitioned as a number and printed with
+  a counter. Browsers without @property simply show the final figure.
+*/
+@property --pct {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+.deal-sticker {
+  opacity: 0;
+  transform: scale(0.3) rotate(-40deg);
+  transition:
+    opacity 200ms ease-out,
+    transform 260ms var(--ease-out-expo);
+}
+.card:hover .deal-sticker,
+.card:focus-within .deal-sticker {
+  opacity: 1;
+  transform: scale(1) rotate(12deg);
+  transition:
+    opacity 180ms ease-out 140ms,
+    transform 650ms cubic-bezier(0.34, 1.7, 0.5, 1) 140ms;
+}
+.deal-pct {
+  --pct: 0;
+  counter-reset: pct var(--pct);
+  transition: --pct 200ms linear;
+}
+.deal-pct::before {
+  content: counter(pct);
+}
+.card:hover .deal-pct,
+.card:focus-within .deal-pct {
+  --pct: var(--off);
+  transition: --pct 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 220ms;
+}
+
+.mrp-strike {
+  position: relative;
+}
+.mrp-strike::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 52%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--color-stone-400, #a8a29e);
+  transform-origin: left center;
+}
+.card:hover .mrp-strike::after {
+  background: var(--color-brick);
+  animation: strike-draw 520ms var(--ease-out-expo) 120ms both;
+}
+@keyframes strike-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.card:hover .price-now {
+  animation: price-bump 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms;
+}
+@keyframes price-bump {
+  40% { transform: translateY(-2px) scale(1.08); }
+}
+
+.save-roll {
+  transition: transform 450ms var(--ease-out-expo);
+}
+.card:hover .save-roll,
+.card:focus-within .save-roll {
+  transform: translateY(-50%);
+}
+
 @media (hover: none) {
   .card:hover .pop {
     transform: none;
+  }
+  .card:hover .deal-sticker {
+    opacity: 0;
+  }
+  .card:hover .save-roll {
+    transform: none;
+  }
+  .card:hover .mrp-strike::after,
+  .card:hover .price-now {
+    animation: none;
   }
 }
 
@@ -135,6 +231,8 @@ body {
   overflow: hidden;
   animation: logo-drop 6s var(--ease-out-expo) infinite;
   transform-origin: 50% 100%;
+  /* The logo is a cut-out: keep the light sweep on the artwork, not the empty corners. */
+  mask: url("/logo-cutout.png") center / contain no-repeat;
 }
 .logo-mark::after {
   content: "";
@@ -217,13 +315,147 @@ body {
 .rise {
   animation: rise 700ms var(--ease-out-expo) both;
 }
-@keyframes progress {
+
+/* Hero carousel: products cross-fade with a soft drift instead of popping in */
+.hero-slide {
+  opacity: 0;
+  transform: translate3d(7%, 3%, 0) scale(0.9) rotate(5deg);
+  transition: none;
+}
+.hero-slide.is-active {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 900ms var(--ease-out-expo) 220ms,
+    transform 1300ms var(--ease-out-expo) 220ms;
+}
+.hero-slide.is-leaving {
+  opacity: 0;
+  transform: translate3d(-7%, -2%, 0) scale(0.92) rotate(-4deg);
+  transition:
+    opacity 550ms cubic-bezier(0.4, 0, 1, 1),
+    transform 800ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.hero-shadow {
+  animation: hero-shadow 1300ms var(--ease-out-expo) 220ms both;
+}
+@keyframes hero-shadow {
   from {
-    transform: scaleX(0);
+    opacity: 0;
+    transform: scale(0.6, 0.8);
   }
   to {
-    transform: scaleX(1);
+    opacity: 1;
+    transform: none;
   }
+}
+
+/* Letters falling into place, one after another */
+.fall-letter {
+  display: inline-block;
+  animation: letter-fall 700ms var(--ease-spring) both;
+}
+@keyframes letter-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.85em) rotate(-10deg);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The outgoing caption drops away as one piece */
+.caption-out {
+  animation: caption-out 380ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes caption-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Sunburst rays behind the "How it works" panel */
+.sunburst {
+  position: absolute;
+  left: 50%;
+  top: 64%;
+  width: 260%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, rgb(0 0 0 / 0.8) 45%, transparent 78%);
+  mask-image: radial-gradient(closest-side, #000 10%, rgb(0 0 0 / 0.8) 45%, transparent 78%);
+}
+/* Footer variant: wide, centered exactly on the top edge so only the lower half shows */
+.sunburst.is-footer {
+  top: 0;
+  width: max(1600px, 140%);
+  opacity: 0.85;
+}
+.sunburst-rays {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(43 101 75 / 0.9) 0deg 6deg,
+    transparent 6deg 15deg
+  );
+  animation: sunburst-spin 90s linear infinite;
+}
+.sunburst-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, rgb(244 242 237 / 0.14), rgb(43 101 75 / 0.18) 22%, transparent 45%);
+  animation: sunburst-pulse 6s ease-in-out infinite;
+}
+@keyframes sunburst-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sunburst-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* Markdowns tile: falling price graph that draws, holds, then fades (loops) */
+.markdown-graph {
+  animation: markdown-fade 6s ease-in-out infinite;
+}
+.markdown-reveal {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: markdown-reveal 6s ease-in-out infinite;
+}
+.markdown-dot {
+  opacity: 0;
+  animation: markdown-dot 6s ease-in-out infinite;
+}
+@keyframes markdown-reveal {
+  0% { transform: scaleX(0); }
+  45%, 100% { transform: scaleX(1); }
+}
+@keyframes markdown-fade {
+  0%, 82% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+@keyframes markdown-dot {
+  0%, 42% { opacity: 0; transform: scale(0.4); }
+  50% { opacity: 1; transform: scale(1.4); }
+  58%, 82% { opacity: 1; transform: scale(1); }
+  96%, 100% { opacity: 0; transform: scale(1); }
 }
 
 /* Giant footer wordmark fading out toward the bottom */
@@ -240,6 +472,13 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* Show the falling graph fully drawn instead of looping */
+  .markdown-graph,
+  .markdown-reveal,
+  .markdown-dot {
+    animation: none !important;
+  }
+  .markdown-dot { opacity: 1; }
 }
 
 
@@ -274,14 +513,66 @@ body {
 }
 
 /* Hero fills the first screen on desktop: viewport minus what sits above it */
+/* The headline never wraps, so it is sized from its own column (an inline-size
+   container): its widest line, "BIG BRANDS.", is about 5.04em, and 19cqi keeps
+   it inside the column at every width, from a 320px phone to a 4K monitor. */
 .hero-title {
-  font-size: clamp(56px, 8.6vw, 92px);
+  font-size: clamp(34px, 19cqi, 92px);
 }
 @media (min-width: 1024px) {
   .hero-fit {
     height: clamp(420px, calc(100svh - var(--hero-top, 200px) - 16px), 640px);
   }
   .hero-title {
-    font-size: clamp(48px, min(9.4svh, 5.5vw), 96px);
+    font-size: clamp(40px, min(9.4svh, 19cqi), 96px);
   }
+}
+/* Page frame: one width for the header, page and footer. Very wide monitors get
+   a wider frame instead of a narrow column floating in empty space. */
+.site-frame {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1400px;
+}
+@media (min-width: 1800px) {
+  .site-frame {
+    max-width: 1680px;
+  }
+}
+@media (min-width: 2400px) {
+  .site-frame {
+    max-width: 1960px;
+  }
+}
+
+/* Header hides while scrolling down the catalogue; sticky bars below it follow. */
+:root {
+  --header-offset: var(--header-h, 72px);
+}
+:root[data-header-hidden] {
+  --header-offset: 0px;
+}
+
+/* Admin console: indeterminate loading bar */
+@keyframes admin-load {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+/* Admin console: inline code reads as a small chip */
+.admin-ui code {
+  border-radius: 5px;
+  background: var(--color-stone-100);
+  padding: 0.1em 0.35em;
+  font-size: 0.88em;
+  color: var(--color-ink);
+}
+.admin-ui pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
 }

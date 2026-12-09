@@ -263,22 +263,22 @@ function CartDrawer() {
         role="dialog"
         aria-label="Your pickup bag"
         className={cx(
-          "absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-bone shadow-[-30px_0_80px_-30px_rgb(10_29_21/0.45)] transition-transform duration-500 ease-[var(--ease-out-expo)]",
+          "absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col overflow-y-auto overscroll-contain bg-bone shadow-[-30px_0_80px_-30px_rgb(10_29_21/0.45)] transition-transform duration-500 ease-[var(--ease-out-expo)]",
           cart.open ? "translate-x-0" : "translate-x-full"
         )}
       >
-        <header className="flex items-center justify-between border-b border-stone-200 px-6 py-5">
+        <header className="flex items-center justify-between gap-4 border-b border-stone-200 px-5 py-4 min-[400px]:px-6 min-[400px]:py-5">
           <div>
             <p className="display text-[28px] uppercase leading-none text-forest-900">Your bag</p>
             <p className="mt-1.5 text-[12.5px] text-stone-500">Reserve online, pay at the store. No online payment.</p>
           </div>
-          <button onClick={() => cart.setOpen(false)} className="grid h-9 w-9 place-items-center rounded-full hover:bg-stone-150" aria-label="Close">
+          <button onClick={() => cart.setOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-stone-150" aria-label="Close">
             <X size={18} />
           </button>
         </header>
 
         {sent && items.length === 0 ? (
-          <div className="flex flex-1 flex-col items-start justify-center px-6">
+          <div className="flex flex-1 flex-col items-start justify-center px-5 py-10 min-[400px]:px-6">
             <span className="grid h-12 w-12 place-items-center rounded-[10px] bg-forest-900 text-bone">
               <Check size={22} />
             </span>
@@ -291,7 +291,7 @@ function CartDrawer() {
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-1 flex-col items-start justify-center px-6">
+          <div className="flex flex-1 flex-col items-start justify-center px-5 py-10 min-[400px]:px-6">
             <p className="display text-[34px] uppercase leading-none text-forest-900">Bag is empty</p>
             <p className="mt-3 max-w-xs text-[14.5px] leading-relaxed text-stone-600">
               Add what you like and we&apos;ll keep it aside at the store for you.
@@ -302,9 +302,9 @@ function CartDrawer() {
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-stone-200 overflow-y-auto px-6">
+            <ul className="min-h-[96px] flex-1 divide-y divide-stone-200 overflow-y-auto px-5 min-[400px]:px-6 [@media(max-height:620px)]:flex-none [@media(max-height:620px)]:overflow-visible">
               {items.map(({ p, qty }) => (
-                <li key={p.slug} className="grid grid-cols-[72px_1fr] gap-4 py-4">
+                <li key={p.slug} className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 py-4">
                   <Link href={`/product/${p.slug}`} onClick={() => cart.setOpen(false)} className="grid h-[72px] w-[72px] place-items-center rounded-[8px] bg-white">
                     <img src={img(p.images[0], 160)} alt="" className="h-[84%] w-[84%] object-contain" style={{ filter: lift(p.bg) }} />
                   </Link>
@@ -330,7 +330,7 @@ function CartDrawer() {
               ))}
             </ul>
 
-            <footer className="border-t border-stone-200 bg-paper px-6 pb-6 pt-5">
+            <footer className="shrink-0 border-t border-stone-200 bg-paper px-5 pb-6 pt-5 min-[400px]:px-6">
               <fieldset>
                 <legend className="text-[12.5px] font-medium text-stone-500">Pick up from</legend>
                 <div className="mt-2 grid grid-cols-2 gap-2">
@@ -348,9 +348,9 @@ function CartDrawer() {
                   ))}
                 </div>
               </fieldset>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="h-10 rounded-[8px] border border-stone-200 bg-bone px-3 text-[14px] outline-none focus:border-forest-700" />
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (optional)" inputMode="tel" className="h-10 rounded-[8px] border border-stone-200 bg-bone px-3 text-[14px] outline-none focus:border-forest-700" />
+              <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" className="h-11 min-w-0 rounded-[8px] border border-stone-200 bg-bone px-3 text-[16px] outline-none focus:border-forest-700 sm:h-10 sm:text-[14px]" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (optional)" inputMode="tel" autoComplete="tel" className="h-11 min-w-0 rounded-[8px] border border-stone-200 bg-bone px-3 text-[16px] outline-none focus:border-forest-700 sm:h-10 sm:text-[14px]" />
               </div>
 
               <div className="mt-4 flex items-end justify-between">

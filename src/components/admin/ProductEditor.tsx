@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowUpRight, GripVertical, Plus, Trash2, Wand2, X } from "lucide-react";
+import { AlignLeft, ArrowLeft, ArrowUpRight, CircleAlert, Eye, EyeOff, FileText, Globe, GripVertical, Images, IndianRupee, Plus, Sparkles, Tag, Trash2, Wand2, Warehouse, X } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { useAdmin } from "./AdminApp";
 import ImageManager from "./ImageManager";
-import { Badge, Button, Field, Input, Panel, Select, Textarea, Toggle } from "./ui";
+import { Badge, Button, Field, IconButton, Input, Panel, SaveButton, Select, Textarea, Toggle, inputShell } from "./ui";
 import type { AdminProduct, ProductStatus } from "@/lib/admin/types";
 import type { CategoryId, Product } from "@/data/catalog";
 import { cx, rupees } from "@/lib/utils";
@@ -77,7 +77,7 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
       updatedBy: me.name,
     };
     if (next.status === "live" && next.images.length === 0) {
-      toast("Add a photo before publishing");
+      toast("Add a photo before publishing", "error");
       return;
     }
     update((d) => {
@@ -104,13 +104,13 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/admin/products" className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-forest-900 hover:underline">
-          <ArrowLeft size={15} /> Products
+        <Link href="/admin/products" className="group inline-flex items-center gap-1.5 text-[13.5px] font-medium text-stone-500 transition hover:text-ink">
+          <ArrowLeft size={15} className="transition group-hover:-translate-x-0.5" /> All products
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!isNew && p.status === "live" && (
-            <Button variant="ghost" href={`/product/${initial.slug}`}>
-              View on site <ArrowUpRight size={15} />
+            <Button variant="outline" href={`/product/${initial.slug}`} target="_blank">
+              View on site <ArrowUpRight size={15} className="text-stone-400" />
             </Button>
           )}
           {!ro && !isNew && allowed("products.delete") && (
@@ -121,17 +121,21 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
         </div>
       </div>
 
-      <div className="mb-7 flex flex-wrap items-end gap-x-4 gap-y-2">
-        <h1 className="display text-[40px] uppercase leading-[0.9] text-forest-900 sm:text-[48px]">{isNew ? "New product" : p.name || "Untitled"}</h1>
-        <Badge tone={p.status === "live" ? "forest" : p.status === "draft" ? "saffron" : "stone"} className="mb-1 capitalize">
+      <div className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="min-w-0 text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-ink [overflow-wrap:anywhere] min-[400px]:text-[26px] sm:text-[28px]">{isNew ? "New product" : p.name || "Untitled"}</h1>
+        <Badge tone={p.status === "live" ? "forest" : p.status === "draft" ? "saffron" : "stone"} dot className="capitalize">
           {p.status}
         </Badge>
-        {p.source === "ai" && <Badge tone="saffron" className="mb-1">Drafted by AI · check it</Badge>}
+        {p.source === "ai" && (
+          <Badge tone="violet" icon={Sparkles}>
+            Drafted by AI · check it
+          </Badge>
+        )}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          <Panel title="Photos" hint="Drag to reorder. The first one is the lead.">
+          <Panel title="Photos" icon={Images} tone="forest" hint="Drag to reorder. The first one is the lead." action={<span className="num text-[12.5px] font-medium text-stone-500">{p.images.length} photo{p.images.length === 1 ? "" : "s"}</span>}>
             <ImageManager
               images={p.images}
               onChange={(v) => set("images", v)}
@@ -140,8 +144,8 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
             />
           </Panel>
 
-          <Panel title="Basics">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <Panel title="Basics" icon={Tag} tone="sky" hint="Name, brand, category and web address.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Product name" className="sm:col-span-2">
                 <Input
                   value={p.name}
@@ -166,8 +170,8 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
                 </Select>
               </Field>
               <Field label="URL" className="sm:col-span-2" hint={slugTaken ? <span className="text-brick">Already used by another product.</span> : undefined}>
-                <div className="flex items-center rounded-[8px] border border-stone-200 bg-bone pl-3 text-[14px] focus-within:border-forest-700">
-                  <span className="text-stone-400">/product/</span>
+                <div className={cx(inputShell, "flex items-center overflow-hidden text-[14px]")}>
+                  <span className="flex h-10 shrink-0 items-center border-r border-line bg-stone-50 px-2.5 text-[13px] text-stone-500 sm:h-9 sm:px-3">/product/</span>
                   <input
                     value={p.slug}
                     disabled={ro}
@@ -175,15 +179,15 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
                       setSlugTouched(true);
                       set("slug", slugify(e.target.value));
                     }}
-                    className="h-10 flex-1 bg-transparent pr-3 outline-none"
+                    className="h-10 min-w-0 flex-1 bg-transparent px-3 text-[16px] outline-none disabled:text-stone-500 sm:h-9 sm:text-[14px]"
                   />
                 </div>
               </Field>
             </div>
           </Panel>
 
-          <Panel title="Pricing" hint="Shoppers see the in-store price, the MRP struck through, and how much less it is than online.">
-            <div className="grid gap-4 sm:grid-cols-3">
+          <Panel title="Pricing" icon={IndianRupee} tone="saffron" hint="Shoppers see the in-store price, the MRP struck through, and how much less it is than online.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Field label="MRP (on the box)">
                 <Money value={p.mrp} onChange={(v) => set("mrp", v)} disabled={ro} />
               </Field>
@@ -194,7 +198,7 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
                 label="In-store price"
                 hint={
                   suggested > 0 && suggested !== p.price && !ro ? (
-                    <button type="button" onClick={() => set("price", suggested)} className="inline-flex items-center gap-1 font-medium text-forest-800 underline underline-offset-2">
+                    <button type="button" onClick={() => set("price", suggested)} className="inline-flex items-center gap-1 rounded-[6px] bg-[#ecf4ee] px-1.5 py-0.5 font-medium text-forest-700 transition hover:bg-[#e0ede4]">
                       <Wand2 size={12} /> Use {rupees(suggested)} ({Math.round(db.settings.storeShareOfOnline * 100)}% of online)
                     </button>
                   ) : undefined
@@ -213,38 +217,38 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
             </Field>
           </Panel>
 
-          <Panel title="Description">
+          <Panel title="Description" icon={AlignLeft} tone="violet" hint="Highlights, the full description and extra search words.">
             <Field label="Highlights" hint="Three short points work best.">
               <ul className="space-y-2">
                 {p.highlights.map((h, i) => (
                   <li key={i} className="flex items-center gap-2">
-                    <GripVertical size={14} className="text-stone-300" />
-                    <span className="num w-5 text-[12px] text-stone-400">{String(i + 1).padStart(2, "0")}</span>
+                    <GripVertical size={14} className="shrink-0 text-stone-300" />
+                    <span className="num grid h-6 w-6 shrink-0 place-items-center rounded-full bg-stone-100 text-[11.5px] font-medium text-stone-500">{i + 1}</span>
                     <Input value={h} disabled={ro} onChange={(e) => set("highlights", p.highlights.map((x, k) => (k === i ? e.target.value : x)))} />
                     {!ro && (
-                      <button type="button" onClick={() => set("highlights", p.highlights.filter((_, k) => k !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-stone-400 hover:bg-stone-150 hover:text-brick" aria-label="Remove highlight">
+                      <IconButton tone="danger" onClick={() => set("highlights", p.highlights.filter((_, k) => k !== i))} label="Remove highlight">
                         <X size={15} />
-                      </button>
+                      </IconButton>
                     )}
                   </li>
                 ))}
               </ul>
               {!ro && p.highlights.length < 6 && (
-                <button type="button" onClick={() => set("highlights", [...p.highlights, ""])} className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-forest-800">
-                  <Plus size={14} /> Add highlight
-                </button>
+                <Button type="button" variant="ghost" size="sm" className="mt-2 text-forest-700 hover:text-forest-800" onClick={() => set("highlights", [...p.highlights, ""])}>
+                  <Plus size={15} /> Add highlight
+                </Button>
               )}
             </Field>
             <Field label="About this product" className="mt-5">
               <Textarea value={p.description} disabled={ro} onChange={(e) => set("description", e.target.value)} rows={4} />
             </Field>
             <Field label="Search words" className="mt-5" hint="Extra words people might search for. Press Enter to add.">
-              <div className="flex flex-wrap items-center gap-1.5 rounded-[8px] border border-stone-200 bg-bone p-1.5">
+              <div className={cx(inputShell, "flex min-h-9 flex-wrap items-center gap-1.5 p-1.5")}>
                 {(p.tags ?? []).map((t) => (
-                  <span key={t} className="inline-flex items-center gap-1 rounded-[6px] bg-stone-150 py-1 pl-2 pr-1 text-[12.5px]">
+                  <span key={t} className="inline-flex items-center gap-1 rounded-[6px] bg-stone-100 py-0.5 pl-2 pr-0.5 text-[12.5px] font-medium text-stone-700 ring-1 ring-inset ring-line">
                     {t}
                     {!ro && (
-                      <button type="button" onClick={() => set("tags", (p.tags ?? []).filter((x) => x !== t))} aria-label={`Remove ${t}`} className="grid h-4 w-4 place-items-center rounded hover:bg-stone-200">
+                      <button type="button" onClick={() => set("tags", (p.tags ?? []).filter((x) => x !== t))} aria-label={`Remove ${t}`} className="grid h-5 w-5 place-items-center rounded-[4px] text-stone-400 hover:bg-stone-200 hover:text-ink">
                         <X size={11} />
                       </button>
                     )}
@@ -263,15 +267,15 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
                       }
                     }}
                     placeholder="add a word"
-                    className="h-7 min-w-[100px] flex-1 bg-transparent px-1.5 text-[13px] outline-none"
+                    className="h-7 min-w-[100px] flex-1 bg-transparent px-1.5 text-[16px] outline-none placeholder:text-stone-400 sm:h-6 sm:text-[13.5px]"
                   />
                 )}
               </div>
             </Field>
           </Panel>
 
-          <Panel title="Stock" hint="Units on the shelf in each store. Shown to staff only.">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <Panel title="Stock" icon={Warehouse} tone="stone" hint="Units on the shelf in each store. Shown to staff only.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {db.stores.map((s) => (
                 <Field key={s.id} label={s.name}>
                   <Input
@@ -296,43 +300,57 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
 
         {/* Right rail */}
         <aside className="space-y-4 xl:sticky xl:top-[72px] xl:self-start">
-          <Panel title="Preview" hint="Hover the card to test the pop-out.">
-            <div className="mx-auto max-w-[260px] border-l border-t border-stone-200">
+          <Panel title="Preview" icon={Eye} tone="stone" hint="Hover the card to test the pop-out.">
+            <div className="mx-auto max-w-[260px] overflow-hidden rounded-[10px] border-l border-t border-line">
               <ProductCard p={previewProduct} preview />
             </div>
           </Panel>
 
-          <Panel title="Visibility">
-            <div className="grid grid-cols-3 gap-1 rounded-[9px] bg-stone-150 p-1">
-              {(["live", "draft", "hidden"] as const).map((s) => (
+          <Panel title="Visibility" icon={Globe} tone="forest">
+            <div className="grid grid-cols-3 gap-0.5 rounded-[11px] border border-line bg-stone-100/60 p-[3px]">
+              {(["live", "draft", "hidden"] as const).map((s) => {
+                const Icon = s === "live" ? Globe : s === "draft" ? FileText : EyeOff;
+                return (
                 <button
                   key={s}
                   type="button"
                   disabled={ro}
                   onClick={() => set("status", s)}
-                  className={cx("h-8 rounded-[7px] text-[13px] font-semibold capitalize transition", p.status === s ? "bg-paper text-forest-900 shadow-sm" : "text-stone-500 hover:text-ink")}
+                  className={cx(
+                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium capitalize transition",
+                    p.status === s ? "bg-white text-ink shadow-[0_1px_2px_rgb(16_26_21/0.08),0_0_0_1px_rgb(16_26_21/0.04)]" : "text-stone-500 hover:text-ink"
+                  )}
                 >
+                  <Icon size={14} className={p.status === s ? "text-forest-700" : ""} />
                   {s}
                 </button>
-              ))}
+                );
+              })}
             </div>
-            <p className="mt-2 text-[12px] text-stone-500">
+            <p className="mt-2.5 text-[12.5px] text-stone-500">
               {p.status === "live" ? "Shown in the shop." : p.status === "draft" ? "Only the team can see it." : "Off the shop, kept for later."}
             </p>
 
             {problems.length > 0 && (
-              <ul className="mt-4 space-y-1 text-[12.5px] text-brick">
+              <ul className="mt-4 space-y-1.5 rounded-[10px] border border-brick/15 bg-[#fdf0ec] p-3 text-[12.5px] text-brick">
                 {problems.map((x) => (
-                  <li key={x}>• {x}</li>
+                  <li key={x} className="flex items-start gap-2">
+                    <CircleAlert size={14} className="mt-px shrink-0" />
+                    {x}
+                  </li>
                 ))}
               </ul>
             )}
 
             {!ro && (
               <div className="mt-4 grid gap-2">
-                <Button onClick={() => save()} disabled={problems.length > 0 || (!dirty && !isNew)}>
-                  {isNew ? "Add product" : dirty ? "Save changes" : "Saved"}
-                </Button>
+                {!dirty && !isNew ? (
+                  <SaveButton dirty={false} onClick={() => {}} />
+                ) : (
+                  <Button onClick={() => save()} disabled={problems.length > 0}>
+                    {isNew ? "Add product" : "Save changes"}
+                  </Button>
+                )}
                 {p.status !== "live" && (
                   <Button variant="outline" onClick={() => save("live")} disabled={problems.length > 0}>
                     Save &amp; publish
@@ -340,8 +358,8 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
                 )}
               </div>
             )}
-            {ro && <p className="mt-4 rounded-[8px] bg-stone-150 px-3 py-2 text-[12.5px] text-stone-600">You have view-only access.</p>}
-            {p.updatedBy && <p className="mt-3 text-[12px] text-stone-400">Last edited by {p.updatedBy}</p>}
+            {ro && <p className="mt-4 flex items-center gap-2 rounded-[10px] bg-stone-100 px-3 py-2 text-[12.5px] text-stone-600"><Eye size={14} /> You have view-only access.</p>}
+            {p.updatedBy && <p className="mt-3 border-t border-line pt-3 text-[12px] text-stone-400">Last edited by {p.updatedBy}</p>}
           </Panel>
         </aside>
       </div>
@@ -351,14 +369,14 @@ export default function ProductEditor({ initial, isNew }: { initial: AdminProduc
 
 function Money({ value, onChange, disabled, strong }: { value: number; onChange: (n: number) => void; disabled?: boolean; strong?: boolean }) {
   return (
-    <div className={cx("flex h-10 items-center rounded-[8px] border bg-bone pl-3 focus-within:border-forest-700", strong ? "border-forest-900/40" : "border-stone-200")}>
+    <div className={cx(inputShell, "flex h-10 items-center pl-3 sm:h-9", strong && "border-forest-700/40 bg-[#f7faf8]")}>
       <span className="text-[14px] text-stone-400">₹</span>
       <input
         inputMode="numeric"
         value={value ? value.toLocaleString("en-IN") : ""}
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value.replace(/[^\d]/g, "")) || 0)}
-        className={cx("num h-full w-full bg-transparent px-2 text-[14px] outline-none", strong && "font-semibold text-forest-900")}
+        className={cx("num h-full w-full min-w-0 bg-transparent px-2 text-[16px] outline-none sm:text-[14px]", strong && "font-semibold text-forest-900")}
         placeholder="0"
       />
     </div>

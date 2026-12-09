@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, RotateCcw } from "lucide-react";
+import { Database, Download, IndianRupee, Link2, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminApp";
-import { Badge, Button, Field, Input, PageHead, Panel } from "@/components/admin/ui";
+import { Badge, Button, Field, Input, PageHead, Panel, SaveButton, IconInput } from "@/components/admin/ui";
 import { repo } from "@/lib/admin/repo";
 import type { Settings } from "@/lib/admin/types";
 
@@ -28,27 +28,23 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHead kicker="Contact details and defaults" title="Settings">
-        {!ro && (
-          <Button disabled={!dirty} onClick={() => { update((d) => ({ ...d, settings: s }), "Updated settings"); toast("Settings saved"); }}>
-            {dirty ? "Save changes" : "Saved"}
-          </Button>
-        )}
+      <PageHead title="Settings" description="Contact details, pricing defaults and your data.">
+        {!ro && <SaveButton dirty={dirty} onClick={() => { update((d) => ({ ...d, settings: s }), "Updated settings"); toast("Settings saved"); }} />}
       </PageHead>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Contact">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Panel title="Contact" icon={MessageCircle} tone="forest" hint="Where shoppers reach you.">
           <div className="space-y-4">
             <Field label="WhatsApp number" hint="Country code + number, digits only. Bags and “check stock” messages go here.">
               <Input value={s.whatsapp} disabled={ro} onChange={(e) => setS({ ...s, whatsapp: e.target.value.replace(/[^\d]/g, "") })} className="num" />
             </Field>
-            <Field label="Instagram">
-              <Input value={s.instagram} disabled={ro} onChange={(e) => setS({ ...s, instagram: e.target.value })} />
+            <Field label="Instagram page">
+              <IconInput icon={Link2} value={s.instagram} disabled={ro} onChange={(e) => setS({ ...s, instagram: e.target.value })} placeholder="https://www.instagram.com/…" />
             </Field>
           </div>
         </Panel>
 
-        <Panel title="Pricing & stock defaults">
+        <Panel title="Pricing & stock defaults" icon={IndianRupee} tone="sky" hint="Used across the product editor.">
           <div className="space-y-4">
             <Field label="Suggested store price, as % of online price" hint="Used by the “Use ₹…” helper in the product editor.">
               <Input type="number" min={10} max={100} value={Math.round(s.storeShareOfOnline * 100)} disabled={ro} onChange={(e) => setS({ ...s, storeShareOfOnline: Math.min(1, Math.max(0.1, Number(e.target.value) / 100)) })} className="num" />
@@ -59,13 +55,13 @@ export default function SettingsPage() {
           </div>
         </Panel>
 
-        <Panel title="AI catalogue assistant" action={ai == null ? null : ai ? <Badge tone="forest">Connected</Badge> : <Badge tone="saffron">Not connected</Badge>}>
+        <Panel title="AI catalogue assistant" icon={Sparkles} tone="violet" action={ai == null ? <Badge>Checking…</Badge> : ai ? <Badge tone="forest" dot>Connected</Badge> : <Badge tone="saffron" dot>Not connected</Badge>}>
           <p className="text-[13.5px] leading-relaxed text-stone-600">
             The assistant calls your AI service through <code>/api/ai/catalog</code>. Set <code>CATALOG_AI_URL</code> and <code>CATALOG_AI_KEY</code> on the server. Keys are never sent to the browser.
           </p>
         </Panel>
 
-        <Panel title="Data">
+        <Panel title="Data" icon={Database} tone="stone">
           <p className="text-[13.5px] leading-relaxed text-stone-600">Download everything as JSON (handy for importing into your backend), or reset this browser&apos;s demo data to the original catalogue.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="outline" onClick={exportJson}>

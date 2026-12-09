@@ -45,7 +45,7 @@ export function seed(): Db {
       instagram: INSTAGRAM_URL,
       storeShareOfOnline: 0.82,
       announcements: [
-        "Scan any product in store and compare it with Amazon & Flipkart",
+        "Check the online price, then see how much you save in store",
         "Two stores in Jaipur: Adarsh Nagar and Model Town, Malviya Nagar",
         "New stock lands every week",
         "Branded products at 35–70% below online prices",

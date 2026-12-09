@@ -5,6 +5,14 @@ export function img(path: string | undefined, size = 416) {
   return `https://rukminim2.flixcart.com/image/${size}/${size}/${path}?q=85`;
 }
 
+/** Trimmed product photo + its silhouette matte (see src/app/cutout). Null for
+ *  local or uploaded images, which are shown as they are. */
+export function cutout(path: string | undefined) {
+  if (!path || /^(\/|https?:|data:|blob:)/.test(path)) return null;
+  // v bumps the browser cache (responses are cached as immutable) when the output changes.
+  return { photo: `/cutout/${path}?v=7`, matte: `/cutout/${path}?kind=matte&v=7` };
+}
+
 /**
  * Most lead shots are on pure white. A few sit on very light grey; brighten
  * those a touch so `mix-blend-mode: multiply` makes the backdrop disappear.

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ImagePlus, Link2, Loader2, Star, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleCheck, ImagePlus, Link2, LoaderCircle, Star, Trash2, TriangleAlert } from "lucide-react";
 import { cx, img } from "@/lib/utils";
 import { checkLead, type LeadCheck } from "@/lib/admin/images";
 import { repo } from "@/lib/admin/repo";
-import { Button, Input } from "./ui";
+import { Button, IconInput } from "./ui";
 
 /**
  * Photos for one product. The first photo is the "lead": it's what shoppers
@@ -75,13 +75,13 @@ export default function ImageManager({
   return (
     <div>
       {/* Rule banner */}
-      <div className="mb-4 grid gap-3 rounded-[10px] border border-saffron/40 bg-saffron-soft/50 p-4 sm:grid-cols-[auto_1fr]">
-        <span className="grid h-9 w-9 place-items-center rounded-[8px] bg-forest-900 text-saffron">
-          <Star size={16} fill="currentColor" />
+      <div className="mb-4 flex gap-3 rounded-[12px] border border-saffron/30 bg-[#fdf8ea] p-4">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-white text-[#b97c00] shadow-card ring-1 ring-saffron/25">
+          <Star size={15} fill="currentColor" />
         </span>
-        <div className="text-[13px] leading-relaxed text-forest-900">
-          <p className="font-semibold">The first photo powers the hover animation</p>
-          <p className="mt-0.5 text-forest-900/80">
+        <div className="text-[13px] leading-relaxed text-stone-700">
+          <p className="font-semibold text-ink">The first photo powers the hover animation</p>
+          <p className="mt-0.5">
             Make it a <b>PNG on a pure white background</b>, showing <b>only the product</b>: no hands, boxes, text, badges, measurements or props.
             The shop blends the white away so the product can lift and tilt out of its card. Other photos can be anything (lifestyle, details, box).
           </p>
@@ -100,8 +100,8 @@ export default function ImageManager({
               setDrag(null);
             }}
             className={cx(
-              "group relative overflow-hidden rounded-[10px] border bg-white",
-              i === 0 ? "col-span-2 row-span-2 border-forest-900" : "border-stone-200",
+              "group relative cursor-grab overflow-hidden rounded-[12px] border bg-white transition active:cursor-grabbing",
+              i === 0 ? "col-span-2 row-span-2 border-forest-700/50 ring-4 ring-forest-600/10" : "border-line hover:border-line-strong hover:shadow-raised",
               drag === i && "opacity-40"
             )}
           >
@@ -109,7 +109,9 @@ export default function ImageManager({
               <img src={img(src, i === 0 ? 500 : 240)} alt="" className="h-full w-full object-contain p-[8%]" />
             </div>
             {i === 0 && (
-              <span className="absolute left-2.5 top-2.5 rounded-[5px] bg-forest-900 px-2 py-1 text-[11px] font-semibold text-bone">Lead · hover photo</span>
+              <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-forest-900 py-1 pl-1.5 pr-2.5 text-[11.5px] font-medium text-white shadow-card">
+                <Star size={11} fill="currentColor" className="text-saffron" /> Lead · hover photo
+              </span>
             )}
             {!disabled && (
               <div className="absolute inset-x-2 bottom-2 flex justify-between gap-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
@@ -149,12 +151,14 @@ export default function ImageManager({
               if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
             }}
             className={cx(
-              "flex aspect-square flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed text-[13px] transition",
+              "group flex aspect-square flex-col items-center justify-center gap-2.5 rounded-[12px] border border-dashed text-[13px] font-medium transition",
               images.length === 0 && "col-span-2 row-span-2",
-              over ? "border-forest-700 bg-forest-100 text-forest-900" : "border-stone-200 text-stone-500 hover:border-forest-700 hover:text-forest-900"
+              over ? "border-forest-600 bg-[#ecf4ee] text-forest-800" : "border-line-strong bg-stone-50/50 text-stone-500 hover:border-forest-600 hover:bg-[#f5f9f6] hover:text-forest-800"
             )}
           >
-            {busy ? <Loader2 size={20} className="animate-spin" /> : <ImagePlus size={20} strokeWidth={1.6} />}
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-stone-500 shadow-card ring-1 ring-line transition group-hover:text-forest-700">
+              {busy ? <LoaderCircle size={18} className="animate-spin" /> : <ImagePlus size={18} strokeWidth={1.8} />}
+            </span>
             <span className="px-3 text-center">{images.length === 0 ? "Drop the lead PNG here, or click to upload" : "Add photos"}</span>
           </button>
         )}
@@ -182,10 +186,9 @@ export default function ImageManager({
           }}
           className="mt-3 flex gap-2"
         >
-          <label className="relative flex-1">
-            <Link2 size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-            <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="…or paste an image URL" className="pl-9" />
-          </label>
+          <div className="flex-1">
+            <IconInput icon={Link2} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="…or paste an image URL" />
+          </div>
           <Button variant="outline" type="submit">
             Add
           </Button>
@@ -195,7 +198,7 @@ export default function ImageManager({
 
       {/* Lead checklist */}
       {lead && (
-        <ul className="mt-4 grid gap-1.5 text-[13px] sm:grid-cols-3">
+        <ul className="mt-4 grid grid-cols-1 gap-1.5 text-[13px] sm:grid-cols-3">
           <CheckRow ok={check?.png ?? null} pending={!check} label="PNG file" unknown="Format unknown (URL has no extension)" bad="Not a PNG. Export the photo as PNG." />
           <CheckRow
             ok={check?.white ?? null}
@@ -219,14 +222,19 @@ export default function ImageManager({
 
 function CheckRow({ ok, pending, label, bad, unknown }: { ok: boolean | null; pending: boolean; label: string; bad: string; unknown: string }) {
   const icon = pending ? (
-    <Loader2 size={14} className="animate-spin text-stone-400" />
+    <LoaderCircle size={15} className="animate-spin text-stone-400" />
   ) : ok ? (
-    <Check size={14} className="text-forest-700" />
+    <CircleCheck size={15} className="text-forest-600" />
   ) : (
-    <TriangleAlert size={14} className={ok === false ? "text-brick" : "text-[#a46a00]"} />
+    <TriangleAlert size={15} className={ok === false ? "text-brick" : "text-[#b97c00]"} />
   );
   return (
-    <li className="flex items-start gap-2 rounded-[8px] border border-stone-200 bg-bone px-3 py-2">
+    <li
+      className={cx(
+        "flex items-start gap-2 rounded-[10px] border px-3 py-2",
+        pending || ok ? "border-line bg-white" : ok === false ? "border-brick/15 bg-[#fdf0ec]/60" : "border-saffron/25 bg-[#fdf8ea]"
+      )}
+    >
       <span className="mt-0.5">{icon}</span>
       <span>
         <span className="font-medium text-ink">{label}</span>
@@ -245,8 +253,8 @@ function IconBtn({ children, label, onClick, disabled, danger }: { children: Rea
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        "grid h-7 w-7 place-items-center rounded-[6px] bg-paper/95 shadow-sm ring-1 ring-stone-200 transition disabled:opacity-30",
-        danger ? "text-brick hover:bg-brick hover:text-white" : "text-forest-900 hover:bg-forest-900 hover:text-bone"
+        "grid h-7 w-7 place-items-center rounded-[8px] bg-white/95 shadow-card ring-1 ring-line backdrop-blur transition disabled:opacity-30",
+        danger ? "text-brick hover:bg-brick hover:text-white hover:ring-brick" : "text-stone-700 hover:bg-forest-900 hover:text-white hover:ring-forest-900"
       )}
     >
       {children}
