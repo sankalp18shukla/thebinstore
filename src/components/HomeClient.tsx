@@ -241,8 +241,9 @@ function SectionHead({ id, kicker, title, action }: { id?: string; kicker: strin
    so it can stand on the arch tile and rise out of it without any blend mode: a white
    product stays solid white instead of letting the tile show through. */
 // size: target sqrt(width x height) of the product. Wide items may spread past the
-// 64px arch up to maxW (the slot is 76px plus the 8px gap); tall ones rise to maxH.
-const PHOTO = { size: 60, maxW: 84, maxH: 72, floor: 6 };
+// 64px arch up to maxW (the slot is 76px plus the 8px gap); tall ones stop at maxH,
+// which keeps them close to the visual weight of the flat ones (the running shoes).
+const PHOTO = { size: 56, maxW: 84, maxH: 50, floor: 6 };
 
 function fitSize(fit: Fit, size: number, maxW: number, maxH: number) {
   // Airy products (a pair of chairs, a dumbbell set) cover little of their box and
