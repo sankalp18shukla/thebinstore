@@ -71,7 +71,7 @@ export default function ProductCard({
             <span className="absolute inset-[4px] rounded-full border border-dashed border-forest-950/30" />
             <span className="relative flex flex-col items-center leading-none">
               <span className="display-wide num text-[clamp(15px,1.6vw,20px)]">
-                <span className="deal-pct" style={{ ["--off" as string]: off }} />%
+                {off}%
               </span>
               <span className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.14em]">off</span>
             </span>

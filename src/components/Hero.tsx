@@ -135,7 +135,7 @@ export default function Hero() {
               ["Pay less", "Branded, sealed stock at a fraction of MRP."],
             ].map(([t, d], k) => (
               <li key={t} className="grid grid-cols-[38px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 md:max-lg:content-start">
-                <span className="display num text-[26px] leading-none text-saffron">{String(k + 1).padStart(2, "0")}</span>
+                <span className="display num row-span-2 self-center text-[26px] leading-none text-saffron">{String(k + 1).padStart(2, "0")}</span>
                 <p className="text-[16px] font-semibold leading-tight">{t}</p>
                 <p className="col-start-2 text-[13.5px] leading-snug text-bone/85">{d}</p>
               </li>

@@ -97,8 +97,8 @@ export default function Header() {
       const next = new URLSearchParams(params.toString());
       if (q.trim()) next.set("q", q.trim());
       else next.delete("q");
+      // HomeClient scrolls to the results once they have rendered.
       router.replace(next.toString() ? `/?${next}` : "/", { scroll: false });
-      if (q.trim()) document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 280);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

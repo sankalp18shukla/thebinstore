@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
   BRANDS,
   CATEGORIES,
@@ -77,6 +77,7 @@ export default function HomeClient() {
   const brandParam = params.get("brand") ?? "";
   const brands = brandParam.split(",").filter(Boolean);
 
+  const scrollWanted = useRef(false);
   const setParams: SetParams = (updates, opts = {}) => {
     const next = opts.reset ? new URLSearchParams() : new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(updates)) {
@@ -84,10 +85,10 @@ export default function HomeClient() {
       else next.set(k, v);
     }
     const qs = next.toString();
+    // The scroll waits for the new view to render (see the layout effect below): the
+    // promos above the catalog may be about to disappear, and the catalog moves up with them.
+    if (opts.scroll) scrollWanted.current = true;
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    if (opts.scroll) {
-      requestAnimationFrame(() => document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    }
   };
 
   const inCategory = useMemo(() => PRODUCTS.filter((p) => cat === "all" || p.category === cat), [cat]);
@@ -122,6 +123,21 @@ export default function HomeClient() {
   const activeCount = (price ? 1 : 0) + (off ? 1 : 0) + brands.length + (q ? 1 : 0);
   const category = categoryById(cat);
   const subcategory = subcategoryById(cat, sub);
+  const shown = useRef({ promos: showPromos, q });
+  // Runs after the new filters have rendered, before paint. Moving between the home view and
+  // a filtered one swaps everything above the catalog (hero and offers out, category banner
+  // in) and changes the page height a lot, so the old scroll position means nothing: start
+  // the new view from the top. Within one view, a scroll request glides to the catalog.
+  useLayoutEffect(() => {
+    const switched = shown.current.promos !== showPromos;
+    const searched = !!q && q !== shown.current.q;
+    shown.current = { promos: showPromos, q };
+    const wanted = scrollWanted.current || searched;
+    scrollWanted.current = false;
+    if (switched) window.scrollTo({ top: 0, behavior: "instant" });
+    else if (wanted) document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [params, showPromos, q]);
+
   const spotlight = PRODUCTS.filter((p) => p.deal && p.limited).concat(PRODUCTS.filter((p) => p.deal && !p.limited)).slice(0, 5);
 
   return (
@@ -338,11 +354,44 @@ function CategoryStrip({ cat, setParams }: { cat: string; setParams: SetParams }
     ul.scrollTo({ left: active.offsetLeft - ul.clientWidth / 2 + active.clientWidth / 2, behavior: "smooth" });
   }, [cat]);
 
+  // Which ends have more categories past the edge. On a phone the row scrolls, and
+  // without a cue it can look complete: each hidden side gets a fade and an arrow.
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    const update = () => {
+      const left = ul.scrollLeft > 4;
+      const right = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 4;
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+    };
+    update();
+    ul.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(ul);
+    return () => {
+      ul.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+  const page = (dir: 1 | -1) => {
+    const ul = ref.current;
+    if (ul) ul.scrollBy({ left: dir * ul.clientWidth * 0.7, behavior: "smooth" });
+  };
+
   const items = [{ id: "all", short: "All", img: "" }, ...CATEGORIES];
+  const FADE = "56px";
+  const mask = `linear-gradient(to right, ${more.left ? "transparent" : "#000"} 0, #000 ${more.left ? FADE : "0px"}, #000 calc(100% - ${more.right ? FADE : "0px"}), ${more.right ? "transparent" : "#000"} 100%)`;
+  const arrow =
+    "absolute top-[30px] z-10 grid h-8 w-8 place-items-center rounded-full border border-stone-200 bg-paper text-forest-900 shadow-[0_6px_16px_-8px_rgb(16_26_21/0.45)] transition duration-300 hover:border-forest-900";
 
   return (
-    <nav aria-label="Categories" className="-mx-4 sm:mx-0">
-      <ul ref={ref} className="no-scrollbar relative flex gap-2 overflow-x-auto px-4 pb-1 pt-1.5 sm:gap-2 sm:px-0 lg:justify-between">
+    <nav aria-label="Categories" className="relative -mx-4 sm:mx-0">
+      <ul
+        ref={ref}
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
+        className="no-scrollbar relative flex gap-2 overflow-x-auto px-4 pb-1 pt-1.5 sm:gap-2 sm:px-0 lg:justify-between"
+      >
         {items.map((c) => {
           const active = cat === c.id;
           return (
@@ -384,6 +433,24 @@ function CategoryStrip({ cat, setParams }: { cat: string; setParams: SetParams }
           );
         })}
       </ul>
+      <button
+        type="button"
+        onClick={() => page(-1)}
+        aria-label="Earlier categories"
+        tabIndex={-1}
+        className={cx(arrow, "left-1.5 sm:-left-1", more.left ? "opacity-100" : "pointer-events-none scale-75 opacity-0")}
+      >
+        <ChevronLeft size={16} strokeWidth={2.2} />
+      </button>
+      <button
+        type="button"
+        onClick={() => page(1)}
+        aria-label="More categories"
+        tabIndex={-1}
+        className={cx(arrow, "right-1.5 sm:-right-1", more.right ? "opacity-100" : "pointer-events-none scale-75 opacity-0")}
+      >
+        <ChevronRight size={16} strokeWidth={2.2} />
+      </button>
     </nav>
   );
 }
